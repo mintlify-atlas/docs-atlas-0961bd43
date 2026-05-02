@@ -1,0 +1,142 @@
+---
+title: 'Querying Processes: Names, PIDs, Ports, and Files'
+description: 'Learn how to target processes in witr by name, PID, port, or open file — including substring matching, exact matching, and combining multiple inputs.'
+---
+
+witr accepts four target types — name, PID, port, and file — and any combination of them on a single command line. All target flags are repeatable, results are printed in the order you typed them, and every output mode works with every target type.
+
+## Query by name
+
+Pass a process name as a positional argument. By default, witr uses substring matching, so `witr ng` will match `nginx`, `ngrok`, and any other running process whose name contains the string.
+
+```bash
+witr nginx
+```
+
+### Exact matching
+
+Use `--exact` (or `-x`) to require the full process name rather than a substring:
+
+```bash
+witr nginx --exact
+# short form
+witr nginx -x
+```
+
+### Multiple matches
+
+When a substring query matches more than one process, witr lists them and asks you to re-run with a specific PID:
+
+```bash
+witr ng
+```
+
+```
+Multiple matching processes found:
+
+[1] nginx (pid 2311)
+    nginx -g daemon off;
+[2] nginx (pid 24891)
+    nginx -g daemon off;
+[3] ngrok (pid 14233)
+    ngrok http 5000
+
+Re-run with:
+  witr --pid <pid>
+```
+
+Pick the PID you want from the list and re-run:
+
+```bash
+witr --pid 2311
+```
+
+## Query by PID
+
+Use `--pid` (or `-p`) when you already know the process ID. The flag is repeatable — pass it multiple times to inspect more than one PID in a single run.
+
+<CodeGroup>
+
+```bash Single PID
+witr --pid 1234
+```
+
+```bash Multiple PIDs
+witr --pid 1234 --pid 5678
+```
+
+</CodeGroup>
+
+## Query by port
+
+Use `--port` (or `-o`) to find the process bound to a given port. The flag is repeatable.
+
+<CodeGroup>
+
+```bash Single port
+witr --port 5432
+```
+
+```bash Multiple ports
+witr --port 8080 --port 3000
+```
+
+</CodeGroup>
+
+<Note>
+On some systems, resolving port ownership requires elevated privileges. If the owning process is not detected, re-run with `sudo witr --port <port>` (Unix) or as Administrator (Windows).
+</Note>
+
+## Query by file
+
+Use `--file` (or `-f`) to find the process holding a lock on a given file path. This is useful for diagnosing locked package manager databases, sockets, or log files.
+
+```bash
+witr --file /var/lib/dpkg/lock
+```
+
+<Note>
+File-based queries are not supported on Windows. See [Platform Support](/reference/platform-support) for a full compatibility matrix.
+</Note>
+
+## Mixed and multiple inputs
+
+All four target types can be freely combined on the same command line. witr preserves the order you typed them and prints results with labeled dividers between each target.
+
+```bash
+witr nginx --port 5432 --pid 1234
+```
+
+```
+----- [name: nginx] -----
+Target      : nginx
+Process     : nginx (pid 2311)
+...
+
+----- [port: 5432] -----
+Target      : postgres
+Process     : postgres (pid 891)
+...
+
+----- [pid: 1234] -----
+Target      : node
+Process     : node (pid 1234)
+...
+```
+
+You can also pass multiple names as positional arguments, or repeat any flag:
+
+```bash
+# Two names
+witr nginx node
+
+# Two ports
+witr --port 8080 --port 3000
+
+# Name + port + PID in one command
+witr nginx --pid 1234 --port 8080
+```
+
+<Tip>
+All output modes (`--short`, `--tree`, `--json`, `--env`, `--warnings`, `--verbose`) work with every target type and with multiple mixed inputs. The mode flag applies uniformly to every result in the run.
+</Tip>

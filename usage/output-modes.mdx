@@ -1,0 +1,228 @@
+---
+title: 'Output Modes: Standard, Short, Tree, JSON, and More'
+description: 'All seven witr output modes explained: standard, short, tree, JSON, env, warnings, and verbose — with real examples and flag combinations.'
+---
+
+witr ships seven output modes that control how much detail is shown and in what form. Every mode works with every target type (name, PID, port, file) and with multiple or mixed inputs. Modes are selected by passing the appropriate flag; without a flag, witr uses standard mode.
+
+## Standard (default)
+
+Standard mode is the default when no output flag is given. It prints a full, human-readable report covering every field witr has resolved.
+
+```bash
+witr node
+```
+
+```
+Target      : node
+
+Process     : node (pid 14233)
+User        : pm2
+Command     : node index.js
+Started     : 2 days ago (Mon 2025-02-02 11:42:10 +05:30)
+Restarts    : 1
+
+Why It Exists :
+  systemd (pid 1) → pm2 (pid 5034) → node (pid 14233)
+
+Source      : pm2
+
+Working Dir : /opt/apps/expense-manager
+Git Repo    : expense-manager (main)
+Listening   : 127.0.0.1:5001
+```
+
+The sections printed are:
+
+| Section | What it shows |
+|---|---|
+| **Target** | What you queried |
+| **Process** | Executable name, PID, health status |
+| **User** | The OS user running the process |
+| **Command** | Full command line |
+| **Started** | Relative and absolute start time |
+| **Restarts** | Restart count (if tracked by a supervisor) |
+| **Why It Exists** | Causal ancestry chain — the core output |
+| **Source** | Primary system responsible (systemd, pm2, docker, cron, SSH, etc.) |
+| **Working Dir** | Current working directory |
+| **Git Repo** | Repository name and branch, if detected |
+| **Listening** | Bind address(es) and port(s) |
+| **Warnings** | Non-blocking observations (only shown when present) |
+
+## Short (`--short` / `-s`)
+
+Short mode collapses the entire ancestry into a single line. This is useful for scripts, dashboards, or any situation where space is limited.
+
+```bash
+witr --port 5000 --short
+```
+
+```
+systemd (pid 1) → PM2 v5.3.1: God (pid 1481580) → python (pid 1482060)
+```
+
+## Tree (`--tree` / `-t`)
+
+Tree mode renders the ancestry as an indented hierarchy. It also shows up to ten child processes spawned by the target, which helps you understand what the process itself is managing.
+
+```bash
+witr --pid 143895 --tree
+```
+
+```
+systemd (pid 1)
+  └─ init-systemd(Ub (pid 2)
+    └─ SessionLeader (pid 143858)
+      └─ Relay(143860) (pid 143859)
+        └─ bash (pid 143860)
+          └─ sh (pid 143886)
+            └─ node (pid 143895)
+              ├─ node (pid 143930)
+              ├─ node (pid 144189)
+              └─ node (pid 144234)
+```
+
+The target process is highlighted; its children are listed beneath it with `├─` and `└─` connectors.
+
+## JSON (`--json`)
+
+JSON mode emits machine-readable output. It composes cleanly with every other mode flag — `--short`, `--tree`, and `--warnings` each adjust the JSON schema accordingly.
+
+<Tabs>
+  <Tab title="Standard JSON">
+    ```bash
+    witr chrome --json
+    ```
+    Outputs the full result object serialized as indented JSON.
+  </Tab>
+  <Tab title="Short JSON">
+    ```bash
+    witr chrome --short --json
+    ```
+    Outputs an array of `{"PID": ..., "Command": ...}` objects representing the ancestry chain.
+  </Tab>
+  <Tab title="Tree JSON">
+    ```bash
+    witr chrome --tree --json
+    ```
+    Outputs an object with `Ancestry` and `Children` arrays, each containing `PID` and `Command`.
+  </Tab>
+  <Tab title="Warnings JSON">
+    ```bash
+    witr docker --warnings --json
+    ```
+    Outputs `{"PID": ..., "Process": ..., "Command": ..., "Warnings": [...]}`.
+  </Tab>
+</Tabs>
+
+When querying multiple targets, witr wraps all results in a top-level JSON array:
+
+```bash
+witr nginx --port 5432 --json
+```
+
+```json
+[
+  { ... },
+  { ... }
+]
+```
+
+<Tip>
+Combine `--json` with `--no-color` when piping output or using it in CI pipelines to avoid ANSI escape codes appearing in the JSON stream.
+</Tip>
+
+## Env (`--env`)
+
+The env mode prints the environment variables of the target process. This is useful for debugging configuration, secrets exposure, or understanding how a process was launched.
+
+```bash
+witr node --env
+```
+
+Combine with `--json` to get a structured `{"PID": ..., "Process": ..., "Command": ..., "Env": [...]}` response:
+
+```bash
+witr --port 8080 --env --json
+```
+
+<Note>
+Environment variable access requires elevated privileges on most platforms. On macOS, System Integrity Protection (SIP) may limit access even with `sudo`. On Windows, env variables are not available via this flag.
+</Note>
+
+## Warnings (`--warnings`)
+
+Warnings mode shows only the process identity and any active warnings, skipping all other sections. Use it to quickly audit a process for known risk indicators.
+
+```bash
+witr docker --warnings
+```
+
+Warnings that witr can surface include:
+
+- Running as root
+- Deleted binary (executable has been replaced or removed on disk)
+- Dangerous Linux capabilities on non-root processes (e.g., `CAP_SYS_ADMIN`)
+- Listening on a public interface (`0.0.0.0` or `::`)
+- High memory usage (resident set > 1 GB)
+- Long uptime (running for more than 90 days)
+- Library injection indicators (`LD_PRELOAD`, `DYLD_INSERT_LIBRARIES`, etc.)
+
+If no warnings are present, witr reports `Warnings : No warnings.` and exits with code `0`. If warnings are found, the exit code is `1`.
+
+## Verbose (`--verbose`)
+
+Verbose mode extends standard output with additional diagnostic sections. It adds:
+
+- **Memory** — virtual, resident, private, and shared memory in MB
+- **I/O Statistics** — cumulative read and write bytes and operation counts
+- **Open Files** — count of open file descriptors relative to the process limit
+- **File Descriptors** — list of open file descriptors (up to 10 shown)
+- **Threads** — thread count (shown when greater than one)
+- **Socket** — state and explanation for port-queried processes
+
+```bash
+witr mysql --verbose
+```
+
+## Comparing modes
+
+The table below summarizes the differences at a glance:
+
+| Mode | Flag | Output shape | Best for |
+|---|---|---|---|
+| Standard | *(none)* | Multi-section prose | General debugging |
+| Short | `--short` | Single line | Scripts, dashboards |
+| Tree | `--tree` | Indented hierarchy | Visualizing process trees |
+| JSON | `--json` | JSON object or array | Automation, CI, parsing |
+| Env | `--env` | Environment variable list | Config and secrets audit |
+| Warnings | `--warnings` | Warnings list only | Security and health checks |
+| Verbose | `--verbose` | Standard + resource stats | Deep diagnostics |
+
+<Tabs>
+  <Tab title="Standard">
+    ```bash
+    witr nginx
+    ```
+  </Tab>
+  <Tab title="Short">
+    ```bash
+    witr nginx --short
+    ```
+  </Tab>
+  <Tab title="Tree">
+    ```bash
+    witr nginx --tree
+    ```
+  </Tab>
+  <Tab title="JSON">
+    ```bash
+    witr nginx --json
+    ```
+  </Tab>
+  <Tab title="Verbose">
+    ```bash
+    witr nginx --verbose
+    ```
+  </Tab>
+</Tabs>

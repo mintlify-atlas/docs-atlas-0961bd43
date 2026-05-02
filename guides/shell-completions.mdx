@@ -1,0 +1,116 @@
+---
+title: "Enable tab completion for witr flags and subcommands"
+description: "Set up shell tab completion for witr flags and subcommands in Bash, Zsh, Fish shell, and PowerShell — with permanent and session-only options."
+---
+
+witr ships with built-in completion support for the four most common shells. Once enabled, pressing Tab after `witr` completes flag names, shows descriptions, and lists subcommands — so you don't have to remember every option by heart. This page walks through setup for each shell.
+
+<Note>
+  Run `witr completion --help` to see the list of supported shells at any time.
+</Note>
+
+## What completions include
+
+After setup, Tab will complete:
+
+- All flag names — `--pid`, `--port`, `--file`, `--json`, `--short`, `--tree`, `--env`, `--warnings`, `--verbose`, `--no-color`, `--exact`, `--interactive`
+- Subcommand names, including `completion`
+- Flag descriptions shown inline (in shells that support it)
+
+## Setup by shell
+
+<Tabs>
+  <Tab title="Bash">
+    <Steps>
+      <Step title="Add the completion hook to your shell config">
+        ```bash
+        echo 'eval "$(witr completion bash)"' >> ~/.bashrc
+        ```
+      </Step>
+      <Step title="Reload your shell config">
+        ```bash
+        source ~/.bashrc
+        ```
+      </Step>
+      <Step title="Verify completions are active">
+        Type `witr --` and press Tab. You should see the list of available flags.
+      </Step>
+    </Steps>
+  </Tab>
+  <Tab title="Zsh">
+    <Steps>
+      <Step title="Add the completion hook to your shell config">
+        ```zsh
+        echo 'eval "$(witr completion zsh)"' >> ~/.zshrc
+        ```
+      </Step>
+      <Step title="Reload your shell config">
+        ```zsh
+        source ~/.zshrc
+        ```
+      </Step>
+      <Step title="Verify completions are active">
+        Type `witr --` and press Tab. You should see the list of available flags with descriptions.
+      </Step>
+    </Steps>
+  </Tab>
+  <Tab title="Fish">
+    <Steps>
+      <Step title="Load completions for the current session">
+        ```fish
+        witr completion fish | source
+        ```
+        This activates completions immediately but does not persist across sessions.
+      </Step>
+      <Step title="Make completions permanent">
+        Write the completions to Fish's completions directory:
+
+        ```fish
+        witr completion fish > ~/.config/fish/completions/witr.fish
+        ```
+
+        Fish automatically loads files from this directory in every new session.
+      </Step>
+      <Step title="Verify completions are active">
+        Type `witr --` and press Tab. Fish will show the available flags inline.
+      </Step>
+    </Steps>
+  </Tab>
+  <Tab title="PowerShell">
+    <Steps>
+      <Step title="Load completions for the current session">
+        ```powershell
+        witr completion powershell | Out-String | Invoke-Expression
+        ```
+        This activates completions immediately but does not persist across sessions.
+      </Step>
+      <Step title="Make completions permanent">
+        Add the same line to your PowerShell profile so it runs on every startup:
+
+        ```powershell
+        # Open your profile in an editor
+        notepad $PROFILE
+
+        # Add this line to the file:
+        witr completion powershell | Out-String | Invoke-Expression
+        ```
+
+        If `$PROFILE` does not yet exist, PowerShell will create it when you save.
+      </Step>
+      <Step title="Verify completions are active">
+        In a new PowerShell session, type `witr --` and press Tab to cycle through available flags.
+      </Step>
+    </Steps>
+  </Tab>
+</Tabs>
+
+---
+
+<CardGroup cols={2}>
+  <Card title="Flag reference" icon="flag" href="/reference/flags">
+    Complete list of every flag that completions will suggest.
+  </Card>
+  <Card title="Installation" icon="download" href="/installation">
+    Install or update witr to get the latest completion definitions.
+  </Card>
+</CardGroup>

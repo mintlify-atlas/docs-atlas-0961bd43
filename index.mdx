@@ -1,133 +1,83 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
-icon: 'star'
+title: "witr: Why is this running?"
+description: "witr traces process ancestry, service managers, and containers to explain why any process, port, or PID is running on your system."
 ---
 
-## Setting up
+witr is a cross-platform CLI tool that answers one question: **Why is this running?** Instead of juggling `ps`, `lsof`, `ss`, and `systemctl`, witr builds a complete causal chain showing where a process came from, what started it, and what is keeping it alive — in a single, human-readable output or an interactive TUI dashboard.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/installation">
+    Install witr via Homebrew, apt, winget, npm, or a one-line script on any platform.
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Run your first witr query and understand its output in under two minutes.
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Interactive TUI" icon="display" href="/usage/interactive-tui">
+    Explore a real-time terminal dashboard for processes and ports with mouse support.
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="Flag reference" icon="flag" href="/reference/flags">
+    Every flag and option with examples — from --pid to --json to --verbose.
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## What witr shows you
 
-Everything you need to create world-class documentation.
+When you run `witr nginx`, witr doesn't just tell you nginx is running — it tells you the full story:
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+```bash
+Target      : nginx
 
-## Make your content agent ready
+Process     : nginx (pid 2311)
+User        : www-data
+Command     : nginx -g daemon off;
+Started     : 3 hours ago (Sat 2026-05-02 09:14:22 +00:00)
+Restarts    : 0
 
-Make your docs work for humans and AI agents alike.
+Why It Exists :
+  systemd (pid 1) → nginx (pid 2311)
 
-<Columns cols={2}>
-  <Card
-    title="Prompt component"
-    icon="robot"
-    href="/agent-ready/prompt"
-  >
-    Embed shareable AI prompts readers can copy or open in Cursor.
-  </Card>
-  <Card
-    title="Visibility"
-    icon="eye"
-    href="/agent-ready/visibility"
-  >
-    Show different content to humans and agents reading your docs.
-  </Card>
-  <Card
-    title="Contextual menu"
-    icon="bolt"
-    href="/agent-ready/contextual"
-  >
-    Give readers one-click access to Claude, ChatGPT, Cursor, and more.
-  </Card>
-  <Card
-    title="AI coding tools"
-    icon="wand-magic-sparkles"
-    href="/ai-tools/claude-code"
-  >
-    Set up Claude Code, Cursor, or Windsurf with Mintlify's skill.
-  </Card>
-</Columns>
+Source      : systemd (nginx.service)
 
-## Need inspiration?
+Working Dir : /etc/nginx
+Listening   : 0.0.0.0:80, 0.0.0.0:443
+```
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+## Key capabilities
+
+<CardGroup cols={2}>
+  <Card title="Query anything" icon="magnifying-glass" href="/usage/querying">
+    Look up by process name, PID, port number, or file path — mix and match in a single command.
+  </Card>
+  <Card title="Multiple output modes" icon="sliders" href="/usage/output-modes">
+    Standard, short, tree, JSON, env, warnings, and verbose — built for humans and scripts alike.
+  </Card>
+  <Card title="Source detection" icon="sitemap" href="/project/how-it-works">
+    Detects systemd, launchd, Windows Services, Docker, Podman, Kubernetes, pm2, cron, SSH, tmux, and more.
+  </Card>
+  <Card title="Scripting & CI" icon="terminal" href="/guides/scripting">
+    Meaningful exit codes (0–4) and JSON output make witr composable in pipelines and monitoring scripts.
+  </Card>
+</CardGroup>
+
+## Supported platforms
+
+witr ships as a single static binary with no dependencies:
+
+| Platform | Architectures |
+|----------|--------------|
+| Linux    | x86\_64, arm64 |
+| macOS    | x86\_64, arm64 |
+| Windows  | x86\_64, arm64 |
+| FreeBSD  | x86\_64, arm64 |
+
+<Steps>
+  <Step title="Install witr">
+    Run the one-line install script or use your favourite package manager. See [Installation](/installation) for all options.
+  </Step>
+  <Step title="Run your first query">
+    Try `witr <process-name>` or `witr --port 8080` to see the ancestry chain immediately.
+  </Step>
+  <Step title="Explore the TUI">
+    Run `witr` with no arguments to open the interactive dashboard — browse processes, ports, and details in real time.
+  </Step>
+</Steps>

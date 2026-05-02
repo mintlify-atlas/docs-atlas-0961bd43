@@ -1,0 +1,164 @@
+---
+title: "How witr works: tracing process ancestry"
+description: "A technical overview of how witr resolves targets to PIDs, walks the ancestry chain, detects the responsible source system, and assembles its output."
+---
+
+witr is built around one idea: every running thing on a system is ultimately a process, and every process has a parent. By following that chain of parents from the target process all the way up to PID 1, witr can explain not just what is running, but why — which system started it, what supervises it, and what context surrounds it.
+
+## The core concept
+
+witr treats **everything as a process question**.
+
+Ports, services, containers, and commands all eventually map to PIDs. Once a PID is identified, witr builds a causal chain explaining why that PID exists. At its core, witr answers four questions:
+
+1. **What is running?** — the executable, PID, user, and full command line
+2. **How did it start?** — the ancestry chain from PID 1 to the target
+3. **What is keeping it running?** — the supervisor, service manager, or shell responsible
+4. **What context does it belong to?** — working directory, git repo, container, network bindings
+
+---
+
+## Target resolution
+
+The first step is converting what the user asked about into a PID. witr supports four target types, each resolved differently.
+
+| Target type | How it's resolved |
+|---|---|
+| **Name** | Substring match (or exact match with `--exact`) against running process names |
+| **PID** | Direct lookup — no resolution needed |
+| **Port** | Socket-to-PID mapping using `/proc/net` on Linux, `lsof`/`ss` on macOS and FreeBSD, `netstat` on Windows |
+| **File** | `lsof` or procfs lookup to find which process holds the file open |
+
+When multiple processes match a name query, witr lists them and asks you to re-run with `--pid` to be specific.
+
+---
+
+## Ancestry tracing
+
+Once a PID is known, witr walks the PPID (parent process ID) chain upward, collecting each ancestor until it reaches PID 1. This produces an ordered slice of `Process` records — the `Ancestry` field in the result model — with the target process at the end.
+
+```
+systemd (pid 1) → pm2 (pid 5034) → node (pid 14233)
+```
+
+This chain is the "Why It Exists" section in the output. It is the primary value witr provides: a causal narrative, not just a snapshot.
+
+---
+
+## Source detection
+
+After the ancestry chain is assembled, witr determines which system is **primarily responsible** for the process. The detection pipeline checks each possible source in a fixed priority order, stopping as soon as one matches.
+
+<Note>Only one source is selected per process. The detection order ensures that container detection takes precedence over init system detection to avoid false positives.</Note>
+
+The detection order is:
+
+1. Container
+2. SSH session
+3. Interactive shell
+4. systemd (Linux)
+5. launchd (macOS)
+6. BSD rc.d (FreeBSD)
+7. Supervisor (pm2, supervisord)
+8. Cron / scheduled task
+9. Windows Service (SCM)
+10. init (direct child of PID 1)
+
+### Source types
+
+| Source | Description |
+|---|---|
+| `systemd` | Linux systemd unit file — includes service description, unit file path, and restart count |
+| `launchd` | macOS launchd plist — includes schedule and trigger details |
+| `windows_service` | Windows Service Control Manager — includes display name and registry key |
+| `bsdrc` | FreeBSD rc.d script |
+| `container` | Docker, Podman, Kubernetes (kubepods), Containerd, Colima, Snap, or Flatpak |
+| `supervisor` | pm2 or supervisord process manager |
+| `cron` | cron or at scheduled job |
+| `ssh` | SSH session — includes remote IP and terminal |
+| `shell` | Interactive shell session — detects tmux, screen, and terminal emulator |
+| `init` | Process is a direct child of PID 1 with no other recognized supervisor |
+
+### Container detection
+
+On Linux, container detection reads `/proc/<pid>/cgroup` for each process in the ancestry chain. The presence of `docker`, `podman`/`libpod`, `kubepods`, `colima`, or `containerd` in the cgroup path identifies the runtime. Snap and Flatpak sandboxes are detected by checking for `SNAP_NAME=` or `FLATPAK_ID=` in the target process's environment.
+
+---
+
+## Output sections
+
+A standard `witr` result is divided into six sections.
+
+### Target
+
+What the user asked about — the raw query value and its type (name, PID, port, or file).
+
+### Process
+
+The resolved executable: name, PID, user, full command line, start time, and restart count. The restart count is read from systemd's `NRestarts` property when the source is a systemd unit.
+
+### Why It Exists
+
+The causal ancestry chain — the sequence of processes from PID 1 to the target, formatted as an inline chain:
+
+```
+systemd (pid 1) → PM2 v5.3.1: God (pid 1481580) → python (pid 1482060)
+```
+
+This is the core value of witr.
+
+### Source
+
+The primary system responsible for starting or supervising the process. Only one source is reported. Examples include a systemd unit with schedule information for timer-triggered services, a Docker container name and image, a pm2 process manager, or an SSH session with the remote IP.
+
+### Context
+
+Best-effort environmental information:
+
+- **Working directory** — the process's current working directory
+- **Git repo and branch** — detected from the working directory path
+- **Container name / image** — Docker, Podman, Kubernetes, Colima, or Containerd
+- **Bind visibility** — whether the process is listening on a public (`0.0.0.0` / `::`) or private interface
+
+### Warnings
+
+Non-blocking observations that are worth knowing but do not stop witr from returning a result.
+
+| Warning | Trigger |
+|---|---|
+| Running as root | Process user is `root` |
+| Dangerous capabilities | Non-root process holds `CAP_SYS_ADMIN`, `CAP_SYS_PTRACE`, `CAP_NET_RAW`, `CAP_DAC_OVERRIDE`, `CAP_DAC_READ_SEARCH`, `CAP_FOWNER`, `CAP_SYS_MODULE`, or `CAP_SYS_RAWIO` |
+| Public interface | Process listens on `0.0.0.0` or `::` |
+| High memory | RSS exceeds 1 GB |
+| Long uptime | Process has been running for over 90 days |
+| Deleted binary | Executable on disk has been removed or replaced |
+| Library injection | `LD_PRELOAD` is set, or `DYLD_*` environment variables are present |
+| Zombie / stopped | Process health state is `zombie` or `stopped` |
+| High CPU | Process has accumulated over 2 hours of total CPU time |
+| No healthcheck | Container process has no healthcheck configured |
+| Suspicious working directory | Process is running from `/`, `/tmp`, or `/var/tmp` |
+
+---
+
+## Design principles
+
+witr is intentionally constrained. These principles come directly from the project's stated goals.
+
+<CardGroup cols={2}>
+  <Card title="Read-only" icon="eye">
+    witr never modifies system state. It only reads from procfs, system APIs, and service managers.
+  </Card>
+  <Card title="Zero configuration" icon="gear">
+    No config files, no setup. witr works immediately on any supported platform.
+  </Card>
+  <Card title="Clarity over completeness" icon="align-left">
+    Output is designed to fit on one screen. Deterministic ordering. Narrative-style explanation.
+  </Card>
+  <Card title="Best-effort detection" icon="magnifying-glass">
+    When information is unavailable or uncertain, witr says so rather than guessing silently.
+  </Card>
+</CardGroup>
+
+### Non-goals
+
+witr is not a monitoring tool, not a performance profiler, not a replacement for systemd or Docker tooling, and not a remediation or auto-fix tool. It answers the question "why is this running?" and stops there.

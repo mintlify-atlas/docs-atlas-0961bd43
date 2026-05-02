@@ -1,0 +1,244 @@
+---
+title: "witr CLI flags and options — complete reference"
+description: "Every flag and subcommand witr supports, grouped by purpose, with types, defaults, short forms, and usage examples for each option."
+---
+
+witr is controlled entirely through flags and positional arguments — there is no configuration file. This page documents every flag available in the current release, organized by the role each flag plays. All flags can be combined freely unless otherwise noted.
+
+## Positional arguments
+
+Positional arguments (words that are not flag names or flag values) are interpreted as **process or service names**. You can pass multiple names in a single command.
+
+```bash
+witr nginx                  # single name
+witr nginx node postgres    # multiple names
+```
+
+By default, name matching uses substring search. Pass `--exact` to require an exact match instead.
+
+---
+
+## Target selection
+
+These flags tell witr *what* to look up. All three are repeatable and can be mixed with each other and with positional name arguments.
+
+<ParamField path="-p, --pid" type="strings">
+  One or more process IDs to look up. Repeat the flag or pass comma-separated values to query several PIDs at once.
+
+  ```bash
+  witr --pid 1234
+  witr --pid 1234 --pid 5678
+  ```
+</ParamField>
+
+<ParamField path="-o, --port" type="strings">
+  One or more port numbers to look up. witr resolves the port to the process holding it open, then traces that process's ancestry.
+
+  ```bash
+  witr --port 8080
+  witr --port 8080 --port 3000
+  ```
+</ParamField>
+
+<ParamField path="-f, --file" type="strings">
+  One or more file paths. witr finds the process that has the file open (for example a lock file or socket).
+
+  ```bash
+  witr --file /var/lib/dpkg/lock
+  witr --file /run/app.pid --file /tmp/lock
+  ```
+
+  <Note>File-based lookup is not available on Windows.</Note>
+</ParamField>
+
+---
+
+## Output mode
+
+These flags change how witr formats and filters its output. They work with all target types and with multiple inputs.
+
+<ParamField path="-s, --short" type="boolean" default="false">
+  Print only the ancestry chain on a single line. Useful in scripts where you want a quick human-readable summary without the full report.
+
+  ```bash
+  witr nginx --short
+  # systemd (pid 1) → nginx (pid 2311)
+  ```
+</ParamField>
+
+<ParamField path="-t, --tree" type="boolean" default="false">
+  Render the ancestry chain and child processes as an indented tree. The target process is highlighted.
+
+  ```bash
+  witr --pid 143895 --tree
+  ```
+</ParamField>
+
+<ParamField path="--json" type="boolean" default="false">
+  Output the result as machine-readable JSON. When combined with `--short`, `--tree`, or `--warnings`, the JSON structure reflects the chosen mode. For multiple targets the output is a JSON array.
+
+  ```bash
+  witr nginx --json
+  witr --port 8080 --port 3000 --json
+  ```
+</ParamField>
+
+<ParamField path="--env" type="boolean" default="false">
+  Display the environment variables of the matched process instead of the standard ancestry report. Can be combined with `--json` to receive environment variables as structured data.
+
+  ```bash
+  witr node --env
+  witr --pid 1234 --env --json
+  ```
+
+  <Note>On macOS, environment variable access may be partial due to System Integrity Protection (SIP). On Windows, environment variable access via this flag is not available.</Note>
+</ParamField>
+
+<ParamField path="--warnings" type="boolean" default="false">
+  Show only the warnings section of the report. Useful when you want to check for suspicious observations (public bind addresses, running as root, high memory, deleted binaries, etc.) without the full ancestry output.
+
+  ```bash
+  witr docker --warnings
+  witr --port 443 --warnings
+  ```
+</ParamField>
+
+<ParamField path="--verbose" type="boolean" default="false">
+  Include extended process information in the standard output: memory usage, I/O statistics, open file descriptor counts, and other platform-specific details.
+
+  ```bash
+  witr mysql --verbose
+  ```
+</ParamField>
+
+---
+
+## Behaviour
+
+<ParamField path="-x, --exact" type="boolean" default="false">
+  Use exact name matching instead of the default substring search. When enabled, only processes whose name matches the argument exactly are returned.
+
+  ```bash
+  witr bun --exact        # matches "bun", not "bun-worker" or "bundle"
+  witr nginx -x
+  ```
+
+  Without `--exact`, `witr ng` would match `nginx`, `ngrok`, and any other process whose name contains `ng`.
+</ParamField>
+
+<ParamField path="--no-color" type="boolean" default="false">
+  Disable ANSI color codes in the output. Use this when piping output to a file, running in CI, or in terminals that do not support color.
+
+  ```bash
+  witr redis --no-color
+  witr --port 5432 --no-color | tee report.txt
+  ```
+</ParamField>
+
+<ParamField path="-i, --interactive" type="boolean" default="false">
+  Launch the interactive TUI dashboard instead of running a one-shot query. The TUI opens automatically when you run `witr` with no arguments or no target flags.
+
+  ```bash
+  witr --interactive
+  witr -i
+  ```
+
+  See [Interactive TUI](/usage/interactive-tui) for a full walkthrough.
+</ParamField>
+
+---
+
+## Other
+
+<ParamField path="-h, --help" type="boolean" default="false">
+  Print help text and exit.
+
+  ```bash
+  witr --help
+  witr -h
+  ```
+</ParamField>
+
+<ParamField path="-v, --version" type="boolean" default="false">
+  Print the version string, commit hash, and build date, then exit.
+
+  ```bash
+  witr --version
+  # witr v1.2.3 (commit abc1234, built 2026-04-01)
+  ```
+</ParamField>
+
+---
+
+## Shell completions subcommand
+
+witr ships a `completion` subcommand that generates tab-completion scripts for your shell. Source the output in your shell's startup file to enable completion for all flags and subcommands.
+
+```bash
+witr completion bash        # Bash
+witr completion zsh         # Zsh
+witr completion fish        # Fish
+witr completion powershell  # PowerShell
+```
+
+<Tabs>
+  <Tab title="Bash">
+    ```bash
+    echo 'eval "$(witr completion bash)"' >> ~/.bashrc
+    source ~/.bashrc
+    ```
+  </Tab>
+  <Tab title="Zsh">
+    ```bash
+    echo 'eval "$(witr completion zsh)"' >> ~/.zshrc
+    source ~/.zshrc
+    ```
+  </Tab>
+  <Tab title="Fish">
+    ```fish
+    witr completion fish | source
+    # Permanent:
+    witr completion fish > ~/.config/fish/completions/witr.fish
+    ```
+  </Tab>
+  <Tab title="PowerShell">
+    ```powershell
+    witr completion powershell | Out-String | Invoke-Expression
+    # Permanent: add the line above to your $PROFILE
+    ```
+  </Tab>
+</Tabs>
+
+For a full guide including package-manager-managed completion paths, see [Shell completions](/guides/shell-completions).
+
+---
+
+## Common combinations
+
+```bash
+# Find the process on port 8080, show env vars as JSON
+witr --port 8080 --env --json
+
+# Show the full ancestry tree for a PID
+witr --pid 1234 --tree
+
+# Match only the exact name "nginx" and show a one-line ancestry
+witr nginx --exact --short
+
+# Check for warnings on all processes named "node"
+witr node --warnings
+
+# Query two ports and two PIDs together, output JSON
+witr --port 8080 --port 3000 --pid 1234 --pid 5678 --json
+
+# Pipe clean output (no color) to grep for a specific field
+witr nginx --no-color | grep "Source"
+
+# Show extended info for the process on a port
+witr --port 5432 --verbose
+
+# Multiple names in one command
+witr nginx node postgres --short
+```
+
+<Tip>All target flags (`--pid`, `--port`, `--file`) and positional name arguments are fully interchangeable and can be mixed in any order. Results are printed in the order you specified the targets, separated by labeled dividers.</Tip>

@@ -1,0 +1,148 @@
+---
+title: "Contributing to witr: bugs, features, and code"
+description: "How to report bugs, suggest enhancements, build witr from source, follow code style conventions, and submit a pull request to the project."
+---
+
+witr welcomes contributions of all kinds — bug reports, feature suggestions, documentation improvements, and code changes. This page covers everything you need to get started, from opening your first issue to submitting a pull request.
+
+<Note>By contributing to witr, you agree that your contributions will be licensed under the Apache License 2.0, and that you have authored 100% of the content you submit with the necessary rights to provide it.</Note>
+
+---
+
+## Reporting bugs
+
+Before opening a bug report, search the existing [GitHub Issues](https://github.com/pranshuparmar/witr/issues) to check whether the problem has already been reported. If you find a matching issue, add a comment with any additional context you have rather than opening a duplicate.
+
+When you're ready to report:
+
+1. Open a [new issue](https://github.com/pranshuparmar/witr/issues/new) on GitHub.
+2. Provide as much context as you can — what you ran, what you expected, and what actually happened.
+3. Include your platform details: witr version (`witr --version`), operating system, shell, and the target service or process you were inspecting.
+
+---
+
+## Suggesting enhancements
+
+Enhancement suggestions are tracked as GitHub issues. Before submitting one:
+
+- Make sure you're on the latest version of witr.
+- Search existing issues to see if the enhancement has already been suggested.
+- Consider whether the idea fits witr's scope — witr answers "why is this running?" and intentionally avoids becoming a monitoring tool, performance profiler, or auto-fix utility.
+
+When opening an enhancement issue:
+
+- Use a clear, descriptive title.
+- Describe the current behavior and what you'd like to see instead.
+- Explain why the enhancement would be useful to most witr users, not just a specific edge case.
+
+---
+
+## Building from source
+
+witr requires **Go 1.25 or later**. The `-ldflags` block injected during release builds embeds commit hash and build date metadata into `witr --version` output. A plain `go build` produces a working binary without that metadata.
+
+<Steps>
+  <Step title="Clone the repository">
+    ```bash
+    git clone https://github.com/pranshuparmar/witr.git
+    cd witr
+    ```
+  </Step>
+  <Step title="Build the binary">
+    ```bash
+    go build -o witr ./cmd/witr
+    ```
+    The resulting `witr` binary lands in the repo root.
+  </Step>
+  <Step title="Smoke test">
+    ```bash
+    ./witr --help
+    ```
+  </Step>
+  <Step title="Run tests">
+    ```bash
+    go test ./...
+    ```
+  </Step>
+</Steps>
+
+<Tip>If you need accurate version metadata in your local build, pass the appropriate `-ldflags` values for commit hash, version, and build date — the same flags used in the release workflow.</Tip>
+
+---
+
+## Code style
+
+- Follow the existing code style in the repository.
+- Format all Go code with `gofmt` before committing.
+- Write unit tests for new functionality.
+- Ensure all tests pass with `go test ./...`.
+
+---
+
+## Commit message conventions
+
+witr follows the [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) specification.
+
+**Format:** `<type>(<scope>): <description>`
+
+| Type | When to use |
+|---|---|
+| `feat` | A new feature |
+| `fix` | A bug fix |
+| `docs` | Documentation only changes |
+| `style` | Formatting changes that don't affect code meaning |
+| `refactor` | Code changes that neither fix a bug nor add a feature |
+| `perf` | Performance improvements |
+| `test` | Adding or correcting tests |
+| `build` | Changes to the build system or external dependencies |
+| `ci` | Changes to CI configuration files and scripts |
+| `chore` | Other changes that don't modify source or test files |
+
+---
+
+## Submitting a pull request
+
+<Steps>
+  <Step title="Fork and branch">
+    Fork the repository, then create a feature branch:
+    ```bash
+    git checkout -b feature/your-feature-name
+    ```
+  </Step>
+  <Step title="Install dependencies">
+    ```bash
+    go mod download
+    ```
+  </Step>
+  <Step title="Make your changes">
+    Follow the code style guidelines above. Write tests for new functionality.
+  </Step>
+  <Step title="Squash your commits">
+    Squash your work into a single logical commit before opening the PR. witr uses a clean, linear history.
+  </Step>
+  <Step title="Rebase on staging">
+    Ensure your branch is up to date with the `staging` branch, not `main`:
+    ```bash
+    git rebase origin/staging
+    ```
+  </Step>
+  <Step title="Open a PR against staging">
+    Open your pull request against the `staging` branch. Fill out the PR template completely and address any review feedback promptly.
+  </Step>
+</Steps>
+
+<Warning>Open PRs against `staging`, not `main`. Maintainers use Squash and Merge to keep the `main` history clean. PRs targeting `main` directly will be redirected.</Warning>
+
+---
+
+## Improving documentation
+
+Documentation improvements are always welcome. If you find a typo, an unclear explanation, or a missing example, open a PR with the fix. Documentation-only changes use the `docs` commit type.
+
+---
+
+## Code of Conduct
+
+This project follows the [witr Code of Conduct](https://github.com/pranshuparmar/witr/blob/main/CODE_OF_CONDUCT.md). All participants are expected to uphold it. Report unacceptable behavior to the project maintainers.
+
+If you don't have time to contribute code but want to support the project, starring the repository, mentioning witr to colleagues, or writing about it are all genuinely appreciated.

@@ -1,0 +1,337 @@
+---
+title: "Install witr on Linux, macOS, Windows, and FreeBSD"
+description: "Install witr via a one-line script, Homebrew, winget, npm, AUR, prebuilt packages, or Go source. Covers all platforms and run-without-install options."
+---
+
+witr ships as a single static binary with no runtime dependencies. It supports Linux (x86\_64, arm64), macOS (x86\_64, arm64), Windows (x86\_64, arm64), and FreeBSD (x86\_64, arm64). Choose the installation method that fits your workflow — if you use a package manager, that is the recommended approach for easier updates.
+
+## Quick install
+
+The fastest way to get witr running is the official install script. It detects your OS and architecture, downloads the latest binary, and installs it to `/usr/local/bin`.
+
+<Tabs>
+  <Tab title="Unix (Linux, macOS, FreeBSD)">
+    ```bash
+    curl -fsSL https://raw.githubusercontent.com/pranshuparmar/witr/main/install.sh | bash
+    ```
+
+    The script:
+    - Detects your OS (`linux`, `darwin`, or `freebsd`) and architecture (`amd64` or `arm64`)
+    - Downloads the latest released binary and man page
+    - Installs the binary to `/usr/local/bin/witr`
+    - Installs the man page to `/usr/local/share/man/man1/witr.1`
+
+    <Tip>To install to a custom location without `sudo`, set `INSTALL_PREFIX` before running the script: `INSTALL_PREFIX="$HOME/.local" curl -fsSL ... | bash`</Tip>
+  </Tab>
+  <Tab title="Windows (PowerShell)">
+    ```powershell
+    irm https://raw.githubusercontent.com/pranshuparmar/witr/main/install.ps1 | iex
+    ```
+
+    The script:
+    - Downloads the latest release zip and verifies the SHA256 checksum
+    - Extracts `witr.exe` to `%LocalAppData%\witr\bin`
+    - Adds the bin directory to your user `PATH`
+  </Tab>
+</Tabs>
+
+## Package managers
+
+If you use a package manager, install witr through it to get automatic updates.
+
+<Tabs>
+  <Tab title="macOS / Linux">
+    <CodeGroup>
+
+    ```bash Homebrew
+    brew install witr
+    ```
+
+    ```bash Conda / Mamba
+    conda install -c conda-forge witr
+    # or using mamba
+    mamba install -c conda-forge witr
+    ```
+
+    ```bash AOSC OS
+    oma install witr
+    ```
+
+    ```bash GNU Guix
+    guix install witr
+    ```
+
+    ```bash Uniget (Linux)
+    uniget install witr
+    ```
+
+    ```bash Aqua (macOS & Linux)
+    aqua g -i pranshuparmar/witr
+    aqua i pranshuparmar/witr
+    ```
+
+    ```bash Brioche (Linux)
+    brioche install -r witr
+    ```
+
+    </CodeGroup>
+  </Tab>
+  <Tab title="Arch Linux">
+    Install from the AUR using your preferred helper:
+
+    ```bash
+    yay -S witr-bin
+    # or using paru
+    paru -S witr-bin
+    ```
+  </Tab>
+  <Tab title="FreeBSD">
+    Install from packages or build from Ports:
+
+    ```bash
+    pkg install witr
+    # or
+    pkg install sysutils/witr
+    ```
+
+    ```bash
+    # Build from Ports
+    cd /usr/ports/sysutils/witr/
+    make install clean
+    ```
+  </Tab>
+  <Tab title="Windows">
+    <CodeGroup>
+
+    ```powershell Winget
+    winget install -e --id PranshuParmar.witr
+    ```
+
+    ```powershell Chocolatey
+    choco install witr
+    ```
+
+    ```powershell Scoop
+    scoop install main/witr
+    ```
+
+    </CodeGroup>
+  </Tab>
+  <Tab title="Cross-platform">
+    <CodeGroup>
+
+    ```bash npm
+    npm install -g @pranshuparmar/witr
+    ```
+
+    ```bash Conda (all platforms)
+    conda install -c conda-forge witr
+    ```
+
+    ```bash Pixi
+    pixi global install witr
+    ```
+
+    ```bash Aqua
+    aqua g -i pranshuparmar/witr
+    aqua i pranshuparmar/witr
+    ```
+
+    </CodeGroup>
+  </Tab>
+</Tabs>
+
+## Prebuilt packages (.deb, .rpm, .apk)
+
+witr provides native packages for major Linux distributions. Download the latest package from the [GitHub releases page](https://github.com/pranshuparmar/witr/releases/latest).
+
+```bash
+# Download a specific package (replace <package-name> with the actual filename)
+curl -LO https://github.com/pranshuparmar/witr/releases/latest/download/<package-name>
+```
+
+<Tabs>
+  <Tab title="Debian / Ubuntu (.deb)">
+    ```bash
+    sudo dpkg -i ./witr-*.deb
+    # or, using apt for dependency resolution:
+    sudo apt install ./witr-*.deb
+    ```
+  </Tab>
+  <Tab title="Fedora / RHEL / CentOS (.rpm)">
+    ```bash
+    sudo rpm -i ./witr-*.rpm
+    ```
+  </Tab>
+  <Tab title="Alpine Linux (.apk)">
+    ```bash
+    sudo apk add --allow-untrusted ./witr-*.apk
+    ```
+  </Tab>
+</Tabs>
+
+## Install from source
+
+If you have Go installed, install directly from source. This requires Go 1.25 or later.
+
+```bash
+go install github.com/pranshuparmar/witr/cmd/witr@latest
+```
+
+This places the `witr` binary in `$GOPATH/bin` or `$HOME/go/bin`. Make sure that directory is in your `PATH`.
+
+## Manual installation
+
+Use this method when you need full control over the download and installation process.
+
+<Tabs>
+  <Tab title="Unix (Linux, macOS, FreeBSD)">
+    <Steps>
+      <Step title="Determine your OS and architecture">
+        ```bash
+        OS=$(uname -s | tr '[:upper:]' '[:lower:]')
+        ARCH=$(uname -m)
+        [ "$ARCH" = "x86_64" ] && ARCH="amd64"
+        [ "$ARCH" = "aarch64" ] && ARCH="arm64"
+        ```
+      </Step>
+      <Step title="Download the binary">
+        ```bash
+        curl -fsSL "https://github.com/pranshuparmar/witr/releases/latest/download/witr-${OS}-${ARCH}" -o witr
+        ```
+      </Step>
+      <Step title="Verify the checksum (optional)">
+        ```bash
+        curl -fsSL "https://github.com/pranshuparmar/witr/releases/latest/download/SHA256SUMS" -o SHA256SUMS
+        grep "witr-${OS}-${ARCH}" SHA256SUMS | (sha256sum -c - 2>/dev/null || shasum -a 256 -c - 2>/dev/null)
+        rm SHA256SUMS
+        ```
+      </Step>
+      <Step title="Install the binary">
+        ```bash
+        chmod +x witr
+        sudo mkdir -p /usr/local/bin
+        sudo mv witr /usr/local/bin/witr
+        ```
+      </Step>
+      <Step title="Install the man page (optional)">
+        ```bash
+        sudo mkdir -p /usr/local/share/man/man1
+        sudo curl -fsSL https://github.com/pranshuparmar/witr/releases/latest/download/witr.1 -o /usr/local/share/man/man1/witr.1
+        ```
+      </Step>
+    </Steps>
+  </Tab>
+  <Tab title="Windows (PowerShell)">
+    <Steps>
+      <Step title="Determine your architecture">
+        ```powershell
+        if ($env:PROCESSOR_ARCHITECTURE -eq "AMD64") {
+            $ZipName = "witr-windows-amd64.zip"
+        } elseif ($env:PROCESSOR_ARCHITECTURE -eq "ARM64") {
+            $ZipName = "witr-windows-arm64.zip"
+        } else {
+            Write-Error "Unsupported architecture: $($env:PROCESSOR_ARCHITECTURE)"
+            exit 1
+        }
+        ```
+      </Step>
+      <Step title="Download the zip">
+        ```powershell
+        Invoke-WebRequest -Uri "https://github.com/pranshuparmar/witr/releases/latest/download/$ZipName" -OutFile "witr.zip"
+        ```
+      </Step>
+      <Step title="Verify the checksum (optional)">
+        ```powershell
+        Invoke-WebRequest -Uri "https://github.com/pranshuparmar/witr/releases/latest/download/SHA256SUMS" -OutFile "SHA256SUMS"
+        $hash = Get-FileHash -Algorithm SHA256 .\witr.zip
+        $expected = Select-String -Path .\SHA256SUMS -Pattern $ZipName
+        if ($expected -and $hash.Hash.ToLower() -eq $expected.Line.Split(' ')[0]) { Write-Host "Checksum OK" } else { Write-Host "Checksum Mismatch" }
+        ```
+      </Step>
+      <Step title="Extract and install">
+        ```powershell
+        Expand-Archive -Path "witr.zip" -DestinationPath "." -Force
+        $InstallDir = "$env:LocalAppData\witr\bin"
+        New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
+        Move-Item .\witr.exe $InstallDir\witr.exe -Force
+        ```
+      </Step>
+      <Step title="Add to your PATH">
+        ```powershell
+        $UserPath = [Environment]::GetEnvironmentVariable("Path", "User")
+        if ($UserPath -notlike "*$InstallDir*") {
+            [Environment]::SetEnvironmentVariable("Path", "$UserPath;$InstallDir", "User")
+            $env:Path += ";$InstallDir"
+            Write-Host "Added to Path. You may need to restart PowerShell."
+        }
+        ```
+      </Step>
+      <Step title="Clean up">
+        ```powershell
+        Remove-Item witr.zip
+        Remove-Item SHA256SUMS
+        ```
+      </Step>
+    </Steps>
+  </Tab>
+</Tabs>
+
+## Run without installing
+
+If you want to try witr without committing to an installation, use one of these options.
+
+<CodeGroup>
+
+```bash Nix flake
+nix run github:pranshuparmar/witr -- --help
+```
+
+```bash Pixi (Linux / macOS)
+pixi exec witr --help
+```
+
+</CodeGroup>
+
+## Verify your installation
+
+After installing, confirm witr is available:
+
+```bash
+witr --version
+```
+
+You can also read the man page:
+
+```bash
+man witr
+```
+
+## Uninstall
+
+<Tabs>
+  <Tab title="Unix (script / manual install)">
+    ```bash
+    sudo rm -f /usr/local/bin/witr
+    sudo rm -f /usr/local/share/man/man1/witr.1
+    ```
+  </Tab>
+  <Tab title="Windows (script / manual install)">
+    ```powershell
+    Remove-Item -Recurse -Force "$env:LocalAppData\witr"
+    ```
+  </Tab>
+  <Tab title="Package manager">
+    Use the uninstall command for your package manager. For example:
+
+    ```bash
+    brew uninstall witr
+    winget uninstall PranshuParmar.witr
+    conda remove witr
+    ```
+  </Tab>
+</Tabs>
+
+<Note>
+  Shell completions are not removed automatically. See [Shell completions](/guides/shell-completions) for instructions on removing them.
+</Note>

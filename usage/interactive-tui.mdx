@@ -1,0 +1,171 @@
+---
+title: 'Interactive TUI: Real-Time Process and Port Dashboard'
+description: 'Use the witr interactive TUI to navigate processes and ports in real time, drill into process details, send signals, and search with keyboard or mouse.'
+---
+
+Running `witr` with no arguments, or with the `-i` / `--interactive` flag, launches a full-screen terminal dashboard that gives you a live view of every running process and every open port on the system. The TUI refreshes automatically every ten seconds and supports both keyboard and mouse navigation.
+
+```bash
+# Launch with no arguments
+witr
+
+# Explicitly launch the TUI
+witr --interactive
+witr -i
+```
+
+## Layout
+
+The interface has two tabs — **Processes** and **Ports** — selectable by pressing `1` or `2`, or by clicking the tab labels at the top of the screen.
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│  witr  [1. Processes]  [2. Ports]                               │
+│─────────────────────────────────────────────────────────────────│
+│  Mode: Navigation (Press / to search)                           │
+│  > _                                                            │
+│┌──────────────────────────────────────────┐ ┌─────────────────┐│
+││ PID   User   Name    CPU%  Mem   Started ││ │ PID 1234        ││
+││ ...   ...    ...     ...   ...   ...     ││ │ Ancestry Tree:  ││
+││ ...   ...    ...     ...   ...   ...     ││ │ systemd (pid 1) ││
+│└──────────────────────────────────────────┘ └─────────────────┘│
+│  Total: 312 | Enter: Detail | p/n/u/c/m/t: Sort | Esc/q: Quit  │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+### Processes tab
+
+The left pane shows a sortable, filterable table of all running processes with columns: **PID**, **User**, **Name**, **CPU%**, **Mem**, **Started**, and **Command** (shown when the terminal is wide enough).
+
+The right pane shows the ancestry tree for the currently highlighted process, updating as you move through the list.
+
+### Ports tab
+
+The left pane lists open ports with columns: **Port**, **Protocol**, **Address**, and **State**. By default, only listening ports are shown. Press `a` to toggle between listening-only and all ports.
+
+The right pane (**Attached Processes**) shows processes bound to the selected port, with their PID, user, name, and command.
+
+## Keyboard shortcuts
+
+### Global
+
+| Key | Action |
+|---|---|
+| `1` | Switch to Processes tab |
+| `2` | Switch to Ports tab |
+| `Ctrl+C` | Quit immediately |
+| `q` / `Q` / `Esc` | Quit (from list view) |
+
+### List navigation
+
+| Key | Action |
+|---|---|
+| `↑` / `↓` | Move selection up / down |
+| `Enter` | Open process detail (from Processes tab) |
+| `Tab` / `→` / `l` | Move focus to side panel |
+| `Shift+Tab` / `←` / `h` | Move focus back to main panel |
+| `/` | Start search / filter |
+| `Esc` / `Enter` | Stop searching |
+
+### Sorting (Processes tab)
+
+| Key | Sort column |
+|---|---|
+| `p` | PID |
+| `n` | Name |
+| `u` | User |
+| `c` | CPU% |
+| `m` | Memory |
+| `t` | Started time |
+
+Press the same key again to toggle between ascending and descending order. The default sort is memory descending.
+
+### Sorting (Ports tab)
+
+| Key | Sort column |
+|---|---|
+| `p` | Port |
+| `t` | Protocol |
+| `n` | Address |
+| `s` | State |
+
+### Detail view
+
+| Key | Action |
+|---|---|
+| `Esc` / `q` / `Backspace` | Return to list |
+| `Tab` / `→` / `l` | Focus the environment variables panel |
+| `←` / `h` | Focus the process detail panel |
+| `↑` / `↓` | Scroll active panel |
+| `a` | Open process actions menu |
+
+### Process actions menu (detail view)
+
+| Key | Action |
+|---|---|
+| `k` | Kill (SIGKILL) |
+| `t` | Terminate (SIGTERM) |
+| `p` | Pause (SIGSTOP) |
+| `r` | Resume (SIGCONT) |
+| `n` | Renice (set priority, −20 to 19) |
+| `Esc` / `q` | Cancel without acting |
+
+All destructive actions prompt for confirmation (`y` to confirm, `n` / `Esc` to cancel).
+
+## Mouse support
+
+The TUI responds to mouse events everywhere:
+
+- **Click a row** in the process or port table to select it.
+- **Double-click a row** to open the process detail view.
+- **Scroll wheel** on the table or side panel to navigate rows.
+- **Click the tab labels** (`1. Processes`, `2. Ports`) to switch tabs.
+- **Click the `witr` title** in the header to return to the Processes tab from anywhere.
+- In the detail view, **click the left pane** to focus process details, **click the right pane** to focus environment variables.
+
+## Process details
+
+Press `Enter` on a highlighted process (or double-click it) to open the full detail view. The left pane shows the same information as `witr --pid <pid>` in standard mode: ancestry chain, source, working directory, git repo, listening ports, and warnings. The right pane shows the process's environment variables.
+
+From the Ports tab, press `Enter` on a port to focus its attached processes, then press `Enter` again on a process to drill into its detail view.
+
+<Tip>
+You can also navigate the ancestry tree in the right panel of the Processes list view. Use `Tab` to move focus to the tree, then `↑` / `↓` to move through ancestors, and `Enter` to open the detail view for any ancestor.
+</Tip>
+
+## Search and filter
+
+Press `/` to activate the search input. As you type, the process (or port) table filters in real time — matching against PID, Name, User, and Command for processes, or Port, Protocol, Address, and State for ports. Press `Esc` or `Enter` to stop searching and return to keyboard navigation.
+
+## Process actions
+
+<Note>
+Sending signals (Kill, Terminate, Pause, Resume) and renicing processes require the same privileges as the equivalent system call. If you do not own the process or lack the necessary permissions, the action will fail. On Linux and macOS, run witr with `sudo` to act on processes owned by other users. On Windows, run the terminal as Administrator. Process actions are not available on Windows regardless of privilege level.
+</Note>
+
+<Steps>
+  <Step title="Open a process detail view">
+    Navigate to a process in the list and press `Enter`, or double-click the row.
+  </Step>
+  <Step title="Open the actions menu">
+    Press `a` in the detail view. The footer bar changes to show available actions: `[k]ill`, `[t]erm`, `[p]ause`, `[r]esume`, `[n]ice`.
+  </Step>
+  <Step title="Select an action">
+    Press the corresponding key. For Kill, Terminate, Pause, and Resume, a confirmation prompt appears. For Renice, a text input appears where you type a nice value between −20 (highest priority) and 19 (lowest priority).
+  </Step>
+  <Step title="Confirm or cancel">
+    Press `y` to confirm a signal action, or `n` / `Esc` to cancel. For Renice, press `Enter` to apply or `Esc` to cancel.
+  </Step>
+</Steps>
+
+<AccordionGroup>
+  <Accordion title="What does the auto-refresh interval mean?">
+    The process list and port list refresh every 10 seconds automatically. The refresh only runs when the list view is active and you are not actively searching — it pauses while the search input is focused to avoid resetting your query mid-type.
+  </Accordion>
+  <Accordion title="Why does the Command column disappear on narrow terminals?">
+    witr hides the Command column when the terminal is too narrow to display it with at least 15 characters. Widen your terminal window to restore it.
+  </Accordion>
+  <Accordion title="What does the toggle all ports option do?">
+    By default, the Ports tab shows only ports in the LISTEN state. Press `a` to toggle between LISTEN-only and all socket states (including ESTABLISHED, TIME_WAIT, etc.). The current filter is shown in the footer as `[LISTEN]` or `[ALL]`.
+  </Accordion>
+</AccordionGroup>

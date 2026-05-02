@@ -1,0 +1,86 @@
+{
+  "projectType": "cli-tool",
+  "projectName": "witr",
+  "projectDescription": "A cross-platform CLI tool that answers 'Why is this running?' by tracing process ancestry, service managers, containers, and supervisors for any process, port, PID, or file.",
+  "theme": "aspen",
+  "primaryColor": "#94cb04",
+  "lightColor": "#545454",
+  "darkColor": null,
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Usage",
+            "pages": [
+              "usage/querying",
+              "usage/output-modes",
+              "usage/interactive-tui"
+            ]
+          },
+          {
+            "group": "Reference",
+            "pages": [
+              "reference/flags",
+              "reference/exit-codes",
+              "reference/platform-support"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/scripting",
+              "guides/permissions",
+              "guides/shell-completions"
+            ]
+          },
+          {
+            "group": "Project",
+            "pages": [
+              "project/how-it-works",
+              "project/contributing",
+              "project/security"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Explains process ancestry chain (why a process is running)",
+    "Interactive TUI dashboard with real-time process and port views",
+    "Query by process name, PID, port, or file path",
+    "Detects systemd, launchd, Windows Services, rc.d, Docker, Podman, Kubernetes, pm2, cron, SSH, tmux, and more",
+    "Multiple output modes: standard, short, tree, JSON, env, warnings, verbose",
+    "Cross-platform: Linux, macOS, Windows, FreeBSD",
+    "Zero configuration required — works out of the box",
+    "Meaningful exit codes for scripting and CI pipelines",
+    "Built-in diagnostics: deleted binaries, dangerous capabilities, public bind warnings"
+  ],
+  "publicApiSurface": [
+    "witr [process name...]",
+    "witr --pid <pid>",
+    "witr --port <port>",
+    "witr --file <path>",
+    "witr --interactive / -i",
+    "witr --short / -s",
+    "witr --tree / -t",
+    "witr --json",
+    "witr --env",
+    "witr --verbose",
+    "witr --warnings",
+    "witr --exact / -x",
+    "witr --no-color",
+    "witr completion [bash|zsh|fish|powershell]",
+    "witr --version / -v"
+  ]
+}

@@ -1,0 +1,193 @@
+---
+title: "Using witr in scripts, CI pipelines, and monitoring"
+description: "Learn how to integrate witr into shell scripts and CI workflows using exit codes, JSON output, no-color mode, and health-check patterns."
+---
+
+witr is designed to be composable. Every query returns a meaningful exit code, every output mode has a machine-readable JSON equivalent, and color can be suppressed for clean pipe handling — making it straightforward to embed witr in shell scripts, CI pipelines, and monitoring loops without any additional parsing wrappers.
+
+## Exit codes for script flow control
+
+witr returns one of five exit codes after every invocation. You can branch on `$?` immediately after the command to react to the result without parsing any output.
+
+| Code | Meaning |
+|------|---------|
+| 0 | Process found, no warnings |
+| 1 | Process found but has one or more warnings (also used for internal errors) |
+| 2 | No matching process or service found |
+| 3 | Permission denied — insufficient privileges |
+| 4 | Invalid input or ambiguous match |
+
+Use a `case` statement to handle each outcome:
+
+```bash
+witr nginx --short
+case $? in
+  0) echo "All clear" ;;
+  1) echo "Warnings detected" ;;
+  2) echo "Process not running" ;;
+  3) echo "Need elevated privileges" ;;
+  4) echo "Invalid input or ambiguous match" ;;
+esac
+```
+
+<Tip>
+  Exit code 1 covers both "process found with warnings" and internal errors. If you need to distinguish between the two, check for warnings explicitly with `--warnings --json` and inspect the `warnings` array in the output.
+</Tip>
+
+## JSON output for parsing
+
+Pass `--json` to get machine-readable output. Combined with `jq`, this makes it easy to extract specific fields in pipelines.
+
+<CodeGroup>
+
+```bash Single target
+witr nginx --json
+```
+
+```bash Port lookup
+witr --port 5432 --json
+```
+
+```bash Short ancestry as JSON
+witr nginx --short --json
+```
+
+```bash Tree as JSON
+witr nginx --tree --json
+```
+
+```bash Warnings only as JSON
+witr nginx --warnings --json
+```
+
+```bash Multiple targets — emits a JSON array
+witr nginx node --json
+```
+
+</CodeGroup>
+
+When you pass multiple targets, witr wraps each result in a JSON array so the output is always valid JSON regardless of the number of inputs.
+
+A typical `jq` pipeline to extract just the ancestry chain:
+
+```bash
+witr nginx --short --json | jq '.ancestry'
+```
+
+Or to check whether warnings are present and iterate over them:
+
+```bash
+witr nginx --json | jq '.warnings[]'
+```
+
+## No-color output for CI
+
+Color escape codes in logs are noise. Pass `--no-color` whenever you are writing to a file, piping output, or running in a CI environment that does not interpret ANSI codes.
+
+```bash
+witr nginx --no-color
+witr --port 8080 --short --no-color
+```
+
+<Note>
+  `--no-color` and `--json` can be combined, though JSON output already contains no color codes.
+</Note>
+
+## Short output for quick checks
+
+`--short` prints a single-line ancestry chain, which is compact enough for log lines or status messages:
+
+```bash
+witr --port 5000 --short
+# → systemd (pid 1) → PM2 v5.3.1: God (pid 1481580) → python (pid 1482060)
+```
+
+This is useful when you want to record _who started a process_ in a CI log without the full structured output.
+
+## GitHub Actions example
+
+The following step runs a readiness check after starting a service and fails the workflow if the process is not running or has warnings:
+
+```yaml
+- name: Verify service is running
+  run: |
+    witr myapp --short --no-color
+    EXIT=$?
+    if [ $EXIT -eq 2 ]; then
+      echo "Service did not start."
+      exit 1
+    elif [ $EXIT -eq 1 ]; then
+      echo "Service started with warnings — check logs."
+      exit 1
+    fi
+```
+
+If you need the full structured result as a CI artifact, redirect JSON output to a file:
+
+```yaml
+- name: Capture process ancestry
+  run: witr myapp --json --no-color > process-info.json
+
+- name: Upload process info
+  uses: actions/upload-artifact@v4
+  with:
+    name: process-info
+    path: process-info.json
+```
+
+<Tip>
+  On Linux CI runners, most witr features work without elevated permissions. If you are inspecting processes owned by root or system services, prepend `sudo`.
+</Tip>
+
+## Monitoring pattern
+
+Wrap witr in a loop to poll process health continuously and trigger an alert when the exit code changes:
+
+```bash
+#!/usr/bin/env bash
+# Monitor a process every 30 seconds and alert on unexpected state.
+LAST_EXIT=0
+
+while true; do
+  witr nginx --short --no-color > /dev/null 2>&1
+  EXIT=$?
+
+  if [ $EXIT -ne $LAST_EXIT ]; then
+    case $EXIT in
+      0) echo "[$(date)] nginx recovered — all clear" ;;
+      1) echo "[$(date)] nginx has warnings — investigate" ;;
+      2) echo "[$(date)] nginx is NOT running — alerting" ;;
+      3) echo "[$(date)] Permission denied — re-run with sudo" ;;
+      4) echo "[$(date)] Ambiguous match — check query" ;;
+    esac
+    LAST_EXIT=$EXIT
+  fi
+
+  sleep 30
+done
+```
+
+For cron-based checks, write a one-shot script that sends an alert only on non-zero exit:
+
+```bash
+#!/usr/bin/env bash
+witr nginx --no-color > /dev/null 2>&1
+if [ $? -ne 0 ]; then
+  witr nginx --json --no-color | mail -s "witr alert: nginx" ops@example.com
+fi
+```
+
+<Note>
+  witr is read-only and non-destructive. It does not modify any system state, making it safe to run in tight monitoring loops.
+</Note>
+
+---
+
+<CardGroup cols={2}>
+  <Card title="Exit code reference" icon="circle-xmark" href="/reference/exit-codes">
+    Full table of exit codes with descriptions.
+  </Card>
+  <Card title="Flag reference" icon="flag" href="/reference/flags">
+    All flags including --json, --short, --no-color, and --warnings.
+  </Card>
+</CardGroup>

@@ -1,0 +1,82 @@
+---
+title: "Security policy: reporting vulnerabilities in witr"
+description: "Report witr security vulnerabilities privately via GitHub. Covers supported platforms, what to include in a report, and the response timeline."
+---
+
+witr is a read-only diagnostic tool. It does not modify system state, write to procfs or service manager files, or make network requests during normal operation — it only reads local system information to answer "why is this running?" This page describes which platforms receive security updates, how to report a vulnerability responsibly, and what to expect after a report is submitted.
+
+---
+
+## Supported versions
+
+Security updates are provided for witr on the following platforms:
+
+| Platform | Security updates |
+|---|---|
+| macOS | Supported |
+| Linux | Supported |
+| Windows | Not currently supported |
+
+See the [platform support reference](/reference/platform-support) for the full feature compatibility matrix.
+
+---
+
+## Reporting a vulnerability
+
+witr takes security reports seriously. If you believe you have found a security vulnerability, please report it **privately and responsibly** rather than opening a public issue.
+
+**How to report:**
+
+Use the "Report a vulnerability" button in the repository's [Security tab on GitHub](https://github.com/pranshuparmar/witr/security). Only maintainers and the reporter will see the submission.
+
+**What to include in your report:**
+
+- A description of the vulnerability
+- Steps to reproduce the issue, including any sample code or configuration
+- The potential impact of the vulnerability
+- Any suggested mitigations or fixes
+
+<Warning>Do not disclose vulnerability details in public GitHub issues, discussions, or pull requests. Use the private Security tab to ensure the report is handled before any public disclosure.</Warning>
+
+---
+
+## Response process
+
+<Steps>
+  <Step title="Acknowledgment">
+    The maintainers will acknowledge receipt of your report within **48 hours**.
+  </Step>
+  <Step title="Investigation">
+    The report will be investigated to determine its severity and impact.
+  </Step>
+  <Step title="Fix">
+    If the vulnerability is confirmed, a fix will be developed and a new version released as soon as possible.
+  </Step>
+  <Step title="Coordinated disclosure">
+    Disclosure of the vulnerability will be coordinated with the reporter to ensure users have time to update before details are made public.
+  </Step>
+</Steps>
+
+---
+
+## witr's security posture
+
+<AccordionGroup>
+  <Accordion title="witr is read-only">
+    witr never modifies any system state. It reads from procfs, system APIs, service manager interfaces, and environment metadata, but does not write to any of these sources. Running witr cannot change how a process behaves or alter any configuration.
+  </Accordion>
+  <Accordion title="No network requests during normal operation">
+    witr reads local system state only. It does not make outbound network requests during a query. The only network activity associated with witr is the initial download of the binary at install time.
+  </Accordion>
+  <Accordion title="Elevated privileges grant additional read access only">
+    Running witr with `sudo` grants it access to procfs entries and service manager interfaces that may be restricted for non-root users. Even with elevated privileges, witr does not write to `/proc`, service manager state, or any system files.
+  </Accordion>
+  <Accordion title="Binary verification">
+    Every release binary is distributed with a SHA256 checksum in the `SHA256SUMS` file on the [GitHub releases page](https://github.com/pranshuparmar/witr/releases/latest). Verify the checksum after downloading to confirm the binary has not been tampered with:
+
+    ```bash
+    curl -fsSL "https://github.com/pranshuparmar/witr/releases/latest/download/SHA256SUMS" -o SHA256SUMS
+    grep "witr-linux-amd64" SHA256SUMS | sha256sum -c -
+    ```
+  </Accordion>
+</AccordionGroup>

@@ -1,81 +1,204 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
-icon: 'rocket'
+title: "Quickstart: run your first witr query in minutes"
+description: "Run your first witr queries by name, port, and PID in minutes. Annotated output examples explain every field, then launch the interactive TUI dashboard."
 ---
 
-## Get started in three steps
+witr is ready to use immediately after installation — no configuration required. This guide walks you through the most common query types, shows you what the output means, and points you toward the interactive TUI for real-time exploration.
 
-Get your documentation site running locally and make your first customization.
+<Steps>
+  <Step title="Install witr">
+    The quickest way to install witr is the official one-line script. See [Installation](/installation) for all available methods including Homebrew, winget, npm, AUR, and more.
 
-### Step 1: Set up your local environment
+    <Tabs>
+      <Tab title="Unix (Linux, macOS, FreeBSD)">
+        ```bash
+        curl -fsSL https://raw.githubusercontent.com/pranshuparmar/witr/main/install.sh | bash
+        ```
+      </Tab>
+      <Tab title="Windows (PowerShell)">
+        ```powershell
+        irm https://raw.githubusercontent.com/pranshuparmar/witr/main/install.ps1 | iex
+        ```
+      </Tab>
+    </Tabs>
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+    Confirm the installation succeeded:
 
-### Step 2: Deploy your changes
+    ```bash
+    witr --version
+    ```
+  </Step>
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+  <Step title="Query a process by name">
+    Pass a process name as a positional argument. witr uses substring matching by default, so `witr node` matches any running process whose name contains "node".
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+    ```bash
+    witr node
+    ```
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+    Example output:
 
-### Step 3: Go live
+    ```
+    Target      : node
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+    Process     : node (pid 14233)
+    User        : pm2
+    Command     : node index.js
+    Started     : 2 days ago (Mon 2025-02-02 11:42:10 +05:30)
+    Restarts    : 1
+
+    Why It Exists :
+      systemd (pid 1) → pm2 (pid 5034) → node (pid 14233)
+
+    Source      : pm2
+
+    Working Dir : /opt/apps/expense-manager
+    Git Repo    : expense-manager (main)
+    Listening   : 127.0.0.1:5001
+    ```
+
+    Here is what each section tells you:
+
+    - **Target** — What you queried.
+    - **Process** — The matched executable, its PID, the user it runs as, the full command line, when it started, and how many times it has restarted.
+    - **Why It Exists** — The causal ancestry chain. This is the core of witr: you can see that `systemd` started `pm2`, which in turn started `node`.
+    - **Source** — The primary supervisor responsible for the process. In this case, `pm2` owns it directly.
+    - **Working Dir / Git Repo** — The process's working directory and the Git repository it belongs to (if any).
+    - **Listening** — The address and port the process is bound to.
+
+    <Tip>If multiple processes match your query, witr lists them and asks you to re-run with `--pid` to be specific. Use `--exact` (`-x`) to skip substring matching and require an exact name.</Tip>
+  </Step>
+
+  <Step title="Query by port number">
+    Use `--port` (or `-o`) to find the process listening on a specific port. This is useful when you see a port in use and need to know what owns it and why.
+
+    ```bash
+    witr --port 5432
+    ```
+
+    witr resolves the port to a PID, then runs the same ancestry analysis. The output format is identical to a name-based query — you get the full process details, ancestry chain, source, and context.
+
+    To see just the ancestry on one line, add `--short`:
+
+    ```bash
+    witr --port 5000 --short
+    ```
+
+    ```
+    systemd (pid 1) → PM2 v5.3.1: God (pid 1481580) → python (pid 1482060)
+    ```
+  </Step>
+
+  <Step title="Query by PID and view the process tree">
+    Use `--pid` (or `-p`) to look up a specific process by its PID. Add `--tree` (or `-t`) to display the full ancestry as a tree, including child processes.
+
+    ```bash
+    witr --pid 143895 --tree
+    ```
+
+    ```
+    systemd (pid 1)
+      └─ init-systemd(Ub (pid 2)
+        └─ SessionLeader (pid 143858)
+          └─ Relay(143860) (pid 143859)
+            └─ bash (pid 143860)
+              └─ sh (pid 143886)
+                └─ node (pid 143895)
+                  ├─ node (pid 143930)
+                  ├─ node (pid 144189)
+                  └─ node (pid 144234)
+    ```
+
+    The tree view shows the full ancestry from PID 1 down to your target, plus up to 10 child processes spawned by it. The target process is highlighted in the output. Here you can see the process was launched interactively through a `bash` shell inside a terminal session — not by a service manager.
+
+    <Note>The tree view includes up to 10 child processes of the target. For the full process hierarchy including deeper descendants, use the interactive TUI.</Note>
+  </Step>
+
+  <Step title="Open the interactive TUI">
+    Run `witr` with no arguments (or with `--interactive` / `-i`) to open the real-time terminal dashboard.
+
+    ```bash
+    witr
+    ```
+
+    The TUI provides:
+
+    - **Live process list** — All running processes with real-time sorting and filtering.
+    - **Port view** — Open ports mapped to the processes holding them.
+    - **Process details** — Full ancestry, child processes, environment variables, working directory, and more.
+    - **Process actions** — Send signals (kill, terminate, pause, resume) or renice directly from the UI.
+    - **Mouse support** — Navigate, sort columns, and click rows with your mouse.
+
+    Press `?` inside the TUI to see all keybindings.
+  </Step>
+</Steps>
+
+## Understanding multiple matches
+
+If your query matches more than one process, witr lists them and asks you to be more specific:
+
+```bash
+witr ng
+```
+
+```
+Multiple matching processes found:
+
+[1] nginx (pid 2311)
+    nginx -g daemon off;
+[2] nginx (pid 24891)
+    nginx -g daemon off;
+[3] ngrok (pid 14233)
+    ngrok http 5000
+
+Re-run with:
+  witr --pid <pid>
+```
+
+To avoid this, use `--exact` (`-x`) to require an exact name match:
+
+```bash
+witr nginx --exact
+```
+
+## Querying multiple targets at once
+
+All target flags are repeatable and can be mixed together. Results appear in the order you typed them, separated by labeled dividers:
+
+```bash
+witr nginx --port 5432 --pid 1234
+```
+
+```
+----- [name: nginx] -----
+Target      : nginx
+Process     : nginx (pid 2311)
+...
+
+----- [port: 5432] -----
+Target      : postgres
+Process     : postgres (pid 891)
+...
+
+----- [pid: 1234] -----
+Target      : node
+Process     : node (pid 1234)
+...
+```
 
 ## Next steps
 
-Now that you have your docs running, explore these key features:
-
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="Querying" icon="magnifying-glass" href="/usage/querying">
+    Learn all query types: name, PID, port, file, exact matching, and multiple inputs.
+  </Card>
+  <Card title="Output modes" icon="sliders" href="/usage/output-modes">
+    Explore standard, short, tree, JSON, env, warnings, and verbose output.
+  </Card>
+  <Card title="Interactive TUI" icon="display" href="/usage/interactive-tui">
+    Full reference for the terminal dashboard: navigation, keybindings, and process actions.
+  </Card>
+  <Card title="Flag reference" icon="flag" href="/reference/flags">
+    Complete list of every flag and option with descriptions and examples.
+  </Card>
 </CardGroup>
-
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>

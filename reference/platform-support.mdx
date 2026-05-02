@@ -1,0 +1,175 @@
+---
+title: "witr platform support and feature compatibility matrix"
+description: "Full feature compatibility matrix for witr across Linux, macOS, Windows, and FreeBSD — including process selection, service detection, and TUI support."
+---
+
+witr ships as a single static binary for Linux, macOS, Windows, and FreeBSD on both x86\_64 and arm64. The feature set is widest on Linux (which exposes the most process information via `/proc`) and narrows slightly on other platforms due to OS-level restrictions. This page documents exactly what is available where.
+
+---
+
+## Service managers by platform
+
+Each platform has its own service manager. witr detects whichever one is present and uses it to resolve the source of a process.
+
+| Platform | Service manager | Description field | Configuration source |
+|----------|----------------|-------------------|----------------------|
+| Linux    | systemd         | `Description=` in unit file | Unit file path |
+| macOS    | launchd         | `Comment` key in plist | Plist file path |
+| Windows  | Windows Services (SCM) | `Display Name` | Registry key |
+| FreeBSD  | rc.d            | Header comment in rc script | rc script path |
+
+---
+
+## Feature compatibility matrix
+
+**Legend:** ✅ Full support &nbsp;|&nbsp; ⚠️ Partial/limited support &nbsp;|&nbsp; ❌ Not available
+
+### Process selection
+
+| Feature | Linux | macOS | Windows | FreeBSD | Notes |
+|---------|:-----:|:-----:|:-------:|:-------:|-------|
+| By name | ✅ | ✅ | ✅ | ✅ | Substring and exact matching. |
+| By PID | ✅ | ✅ | ✅ | ✅ | |
+| By port | ✅ | ✅ | ✅ | ✅ | |
+| By file | ✅ | ✅ | ❌ | ✅ | Not available on Windows. |
+| Multiple/mixed inputs | ✅ | ✅ | ✅ | ✅ | Repeatable flags, mixed types. |
+| Exact match | ✅ | ✅ | ✅ | ✅ | `--exact` flag. |
+| Full command line | ✅ | ✅ | ✅ | ✅ | |
+| Process start time | ✅ | ✅ | ✅ | ✅ | |
+| Working directory | ✅ | ✅ | ✅ | ✅ | |
+| Environment variables | ✅ | ⚠️ | ❌ | ✅ | macOS: partial due to SIP restrictions. Windows: not available. |
+
+### Network
+
+| Feature | Linux | macOS | Windows | FreeBSD | Notes |
+|---------|:-----:|:-----:|:-------:|:-------:|-------|
+| Listening ports | ✅ | ✅ | ✅ | ✅ | |
+| Bind addresses | ✅ | ✅ | ✅ | ✅ | |
+| Port → PID resolution | ✅ | ✅ | ✅ | ✅ | |
+
+### Service detection
+
+| Feature | Linux | macOS | Windows | FreeBSD | Notes |
+|---------|:-----:|:-----:|:-------:|:-------:|-------|
+| Service manager | ✅ | ✅ | ✅ | ✅ | systemd / launchd / Windows Services / rc.d |
+| Service description | ✅ | ✅ | ✅ | ✅ | |
+| Configuration source | ✅ | ✅ | ✅ | ✅ | |
+| Supervisor | ✅ | ✅ | ✅ | ✅ | pm2, runit, and others. |
+| Containers | ✅ | ✅ | ✅ | ✅ | Docker (with Compose), Podman, Kubernetes (Kubepods), Containerd. Colima on macOS/Linux. FreeBSD Jails. |
+| SSH session detection | ✅ | ✅ | ✅ | ✅ | Detects remote IP and terminal. |
+| tmux/screen detection | ✅ | ✅ | ❌ | ✅ | Shows session name in source. |
+| Schedule detection | ✅ | ✅ | ❌ | ❌ | Linux: systemd timers. macOS: launchd intervals and calendar entries. |
+| Snap/Flatpak detection | ✅ | ❌ | ❌ | ❌ | Linux only. |
+
+### Health and diagnostics
+
+| Feature | Linux | macOS | Windows | FreeBSD | Notes |
+|---------|:-----:|:-----:|:-------:|:-------:|-------|
+| CPU usage | ✅ | ✅ | ✅ | ✅ | |
+| Memory usage | ✅ | ✅ | ✅ | ✅ | |
+| Health status | ✅ | ✅ | ✅ | ✅ | |
+| Open files / handles | ✅ | ✅ | ⚠️ | ✅ | Windows: count only, not file paths. |
+| Deleted binary detection | ✅ | ✅ | ✅ | ✅ | Warns if the executable on disk has been removed. |
+| Capability warnings | ✅ | ❌ | ❌ | ❌ | Linux only. Warns about dangerous capabilities on non-root processes. |
+
+### Context
+
+| Feature | Linux | macOS | Windows | FreeBSD | Notes |
+|---------|:-----:|:-----:|:-------:|:-------:|-------|
+| Git repo/branch detection | ✅ | ✅ | ✅ | ✅ | Reads from the process working directory. |
+
+### Interactive mode (TUI)
+
+| Feature | Linux | macOS | Windows | FreeBSD | Notes |
+|---------|:-----:|:-----:|:-------:|:-------:|-------|
+| Process dashboard | ✅ | ✅ | ✅ | ✅ | Real-time list of all running processes. |
+| Port dashboard | ✅ | ✅ | ✅ | ✅ | Open ports and the processes holding them. |
+| Process details | ✅ | ✅ | ✅ | ✅ | Full ancestry, children, env vars, working directory. |
+| Process actions | ✅ | ✅ | ❌ | ✅ | Send signals (kill, pause, resume) and renice. Not available on Windows. |
+
+---
+
+## Per-platform notes
+
+<Tabs>
+  <Tab title="Linux">
+    Linux has the widest feature coverage. witr reads directly from `/proc` for process metadata, environment variables, open files, and network sockets — no external tools required.
+
+    - Full `/proc` filesystem access.
+    - Capability warnings for non-root processes with dangerous Linux capabilities (`CAP_SYS_ADMIN`, etc.).
+    - Snap and Flatpak sandbox detection.
+    - Schedule detection via systemd timers.
+    - FreeBSD Jails equivalent: Linux namespaces and cgroup ancestry are reflected in the ancestry chain.
+
+    Some information about system processes may require elevated permissions:
+
+    ```bash
+    sudo witr nginx
+    ```
+  </Tab>
+  <Tab title="macOS">
+    witr uses `ps`, `lsof`, `sysctl`, and `pgrep` on macOS. Most features are available, with the following limitations:
+
+    - **Environment variables**: Partially available. macOS System Integrity Protection (SIP) restricts access to environment variables of system and SIP-protected processes, even with `sudo`.
+    - **Capability warnings**: Not available. macOS does not use Linux capabilities.
+    - **Snap/Flatpak detection**: Not applicable on macOS.
+    - **Schedule detection**: Available via launchd intervals and calendar entries; cron-started processes are not attributed to a schedule.
+    - **Containers**: Colima-managed Docker containers are detected in addition to standard Docker and Podman.
+
+    Some operations may require elevated permissions:
+
+    ```bash
+    sudo witr nginx
+    ```
+
+    <Note>Due to SIP, some system process details may not be accessible even with `sudo`.</Note>
+  </Tab>
+  <Tab title="Windows">
+    witr uses `Get-CimInstance`, `tasklist`, and `netstat` on Windows. The feature set is more limited than on Unix platforms:
+
+    - **File-based lookup** (`--file`): Not available.
+    - **Environment variables** (`--env`): Not available.
+    - **tmux/screen detection**: Not applicable.
+    - **Schedule detection**: Not available.
+    - **Snap/Flatpak detection**: Not applicable.
+    - **Capability warnings**: Not applicable.
+    - **Open files**: Count only (not individual file paths).
+    - **Process actions in TUI**: Not available. Signal-sending is not supported on Windows.
+
+    To read details for processes owned by other users or system services, run the terminal as Administrator:
+
+    ```powershell
+    # Run in an elevated PowerShell session
+    .\witr.exe nginx
+    ```
+  </Tab>
+  <Tab title="FreeBSD">
+    witr uses `procstat`, `ps`, and `lsof` on FreeBSD. Coverage is close to Linux with a few exceptions:
+
+    - **Capability warnings**: Not available. Linux capabilities do not exist on FreeBSD.
+    - **Snap/Flatpak detection**: Not applicable.
+    - **Schedule detection**: Not available.
+    - **FreeBSD Jails**: Detected and shown as a container-type source in the ancestry output.
+
+    Some information about system processes may require elevated permissions:
+
+    ```bash
+    sudo witr nginx
+    ```
+  </Tab>
+</Tabs>
+
+---
+
+## Architecture support
+
+Every platform is supported on both x86\_64 and arm64:
+
+| Platform | x86\_64 | arm64 |
+|----------|:-------:|:-----:|
+| Linux    | ✅      | ✅    |
+| macOS    | ✅      | ✅    |
+| Windows  | ✅      | ✅    |
+| FreeBSD  | ✅      | ✅    |
+
+<Tip>For detailed guidance on running witr with the right permissions on each platform, see [Permissions](/guides/permissions).</Tip>

@@ -1,0 +1,61 @@
+---
+title: "witr: trace process ancestry and answer why it runs"
+description: "witr is a cross-platform CLI that explains why a process is running by tracing its ancestry across service managers, containers, and shells."
+---
+
+witr is a cross-platform CLI tool built to answer one question: **Why is this running?** When something is running on your system — a process, a service, or something bound to a port — there is always a cause. That cause is often indirect, spread across supervisors, containers, service managers, or shell sessions. witr makes that causality explicit in a single, human-readable output or an interactive terminal dashboard.
+
+## The problem witr solves
+
+Standard tools like `ps`, `top`, `lsof`, `ss`, `systemctl`, and `docker ps` expose state and metadata. They show _what_ is running, but leave you to infer _why_ by manually correlating output across multiple commands.
+
+witr eliminates that correlation step. It traces process ancestry and surfaces the full chain of systems responsible for a process existing right now — without any configuration.
+
+## Core concept
+
+witr treats **everything as a process question**. Ports, services, containers, and commands all eventually map to PIDs. Once a PID is identified, witr builds a causal chain explaining why that PID exists.
+
+At its core, witr answers four questions for any target:
+
+1. **What is running?** — The executable, PID, user, command, and start time.
+2. **How did it start?** — The full ancestry chain from PID 1 to the target process.
+3. **What is keeping it running?** — The primary supervisor: systemd, launchd, pm2, Docker, cron, an SSH session, or an interactive shell.
+4. **What context does it belong to?** — Working directory, Git repository, container name, and listening addresses.
+
+## Key features
+
+<CardGroup cols={2}>
+  <Card title="Query by name, port, or PID" icon="magnifying-glass" href="/usage/querying">
+    Pass a process name, `--port`, `--pid`, or `--file` — or mix them all in one command.
+  </Card>
+  <Card title="Multiple output modes" icon="sliders" href="/usage/output-modes">
+    Standard, short, tree, JSON, env, warnings, and verbose output for humans and scripts.
+  </Card>
+  <Card title="Interactive TUI" icon="display" href="/usage/interactive-tui">
+    Run `witr` with no arguments for a real-time terminal dashboard with mouse support.
+  </Card>
+  <Card title="Source detection" icon="sitemap" href="/project/how-it-works">
+    Detects systemd, launchd, Windows Services, Docker, Podman, Kubernetes, pm2, cron, SSH, tmux, and more.
+  </Card>
+  <Card title="Cross-platform" icon="globe" href="/reference/platform-support">
+    Single static binary for Linux, macOS, Windows, and FreeBSD. No dependencies, no configuration.
+  </Card>
+  <Card title="Scripting-friendly" icon="terminal" href="/guides/scripting">
+    Meaningful exit codes and JSON output make witr composable in pipelines and monitoring scripts.
+  </Card>
+</CardGroup>
+
+## What witr is not
+
+witr is a read-only, diagnostic tool. It does not modify processes, restart services, or replace your service manager. It is not a monitoring tool, a performance profiler, or an auto-fix utility — it exists purely to help you understand what is happening and why.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/installation">
+    Install via Homebrew, winget, npm, a one-line script, or any of a dozen package managers.
+  </Card>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Run your first query and understand the output in under two minutes.
+  </Card>
+</CardGroup>

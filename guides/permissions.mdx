@@ -1,0 +1,89 @@
+---
+title: "Running witr with elevated privileges"
+description: "Understand which witr features need elevated privileges on each platform and how to run witr with sudo or as Administrator to get complete output."
+---
+
+witr reads process metadata, system directories, and network socket tables that the operating system may restrict to the owning user or to root. Most features work without elevation, but some — such as inspecting another user's environment variables, resolving port ownership for root-owned processes, or reading file descriptors — require additional privileges. This page explains what is restricted on each platform and how to work around it.
+
+## Why permissions matter
+
+witr is a read-only tool that does not modify any system state. When it encounters a resource it cannot access, it either omits that field from the output or returns exit code 3 (permission denied). Running with elevated privileges expands what witr can see but is otherwise safe.
+
+## Linux and FreeBSD
+
+On Linux, witr reads from `/proc` to collect process details. Most fields are accessible as a regular user when inspecting your own processes. Cross-user inspection — where the process being queried belongs to a different user or to root — requires `sudo`.
+
+Fields that require elevation:
+
+- **Environment variables** (`--env`): Reading `/proc/<pid>/environ` for processes owned by another user requires root.
+- **File descriptors**: Reading `/proc/<pid>/fd` for processes owned by another user requires root.
+- **Port ownership**: Resolving which process owns a port that is bound to a root-owned process requires root.
+- **Capability warnings**: witr warns when a non-root process has dangerous Linux capabilities. Capability data may be inaccessible without root.
+
+On FreeBSD, the same principle applies via `procstat` and `/proc` — cross-user inspection requires root.
+
+When you are not seeing expected output, run:
+
+```bash
+sudo witr [your arguments]
+```
+
+<Note>
+  witr is read-only and non-destructive. Running it with `sudo` does not change any system state.
+</Note>
+
+## macOS
+
+On macOS, witr uses `ps`, `lsof`, `sysctl`, and `launchctl` to gather process information. Many queries work as a regular user, but some system-level details require elevation.
+
+Fields that may require sudo:
+
+- **Port ownership** for system processes
+- **Full command lines** for processes owned by other users
+- **launchctl** service metadata for system-level daemons
+
+```bash
+sudo witr [your arguments]
+```
+
+**System Integrity Protection (SIP)**: macOS SIP restricts access to certain system process details even with `sudo`. Environment variable inspection has partial support on macOS because of these restrictions — some processes will not return env vars regardless of privilege level. This is expected behavior and not a witr bug.
+
+<Warning>
+  SIP-restricted processes appear with incomplete details. This is a macOS kernel-level restriction that cannot be bypassed.
+</Warning>
+
+## Windows
+
+On Windows, witr uses `Get-CimInstance`, `tasklist`, and `netstat`. Processes owned by other users or by the SYSTEM account are not visible to standard user sessions.
+
+To see full details for system services and other-user processes, open an **Administrator PowerShell** and run:
+
+```powershell
+# Run as Administrator
+witr.exe nginx
+```
+
+<Note>
+  Environment variable inspection (`--env`) is not supported on Windows. This is a platform limitation, not a permissions issue.
+</Note>
+
+## Common symptoms and fixes
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| Missing environment variables | Insufficient permissions | Run with `sudo` (Linux/macOS) |
+| "Permission denied" (exit code 3) | Process owned by another user | Run with `sudo` or as Administrator |
+| Socket found but process not detected | Port owned by root/system process | Run with `sudo` or as Administrator |
+| Incomplete process details on macOS | SIP restriction | Expected behavior — not fixable |
+| Empty env vars on Windows | Platform limitation | Not supported on Windows |
+
+---
+
+<CardGroup cols={2}>
+  <Card title="Platform support matrix" icon="table" href="/reference/platform-support">
+    Feature-by-feature compatibility across Linux, macOS, Windows, and FreeBSD.
+  </Card>
+  <Card title="Exit code reference" icon="circle-xmark" href="/reference/exit-codes">
+    Understand exit code 3 (permission denied) and how to handle it in scripts.
+  </Card>
+</CardGroup>
